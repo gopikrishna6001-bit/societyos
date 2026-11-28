@@ -1,4 +1,26 @@
-# Hosted Live (Clerk + API + Pages)
+# Hosted Live
+
+## Current setup: Supabase Auth + Supabase Edge API
+
+The Pages build reads `apps/web/.env.production`, which points the web app at the
+`sabha-api` Supabase Edge Function and Supabase Auth (public values only). Sign-in
+and registration use Supabase email/password. A confirmed email that matches a
+`sabha.users` row signs in as that user; any other new account lands as PENDING
+until an admin approves it under Residents.
+
+Redeploy the API after changing `apps/api` or `packages/db`:
+
+```sh
+pnpm --filter @sabha/shared build && pnpm --filter @sabha/db build
+cd apps/api && node build-edge.mjs   # writes dist/edge/index.js
+supabase functions deploy sabha-api --no-verify-jwt   # or the Supabase MCP deploy tool
+```
+
+The function connects with `SUPABASE_DB_URL` and `search_path=sabha`; the `postgres`
+role is a member of `sabha_app` so it can write those tables. File uploads (R2) are
+not wired on this host.
+
+## Alternative: Clerk + Cloudflare Worker
 
 Goal: `https://cursor-sabha-product-deliver.societyos.pages.dev` signs in with Clerk and talks to a live `sabha-api` Worker backed by Postgres.
 

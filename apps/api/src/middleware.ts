@@ -6,9 +6,11 @@ import { createDb, users } from '@sabha/db'
 import type { UserRole } from '@sabha/shared'
 import type { AppEnv } from './types'
 
-// Builds a per-request Drizzle client from the Worker env binding.
+// Workers can't share sockets across requests, so they get a per-request
+// client; the Supabase Edge (Deno) isolate reuses one pool.
+let sharedDb: ReturnType<typeof createDb> | undefined
 export const withDb = createMiddleware<AppEnv>(async (c, next) => {
-  c.set('db', createDb(c.env.DATABASE_URL))
+  c.set('db', 'Deno' in globalThis ? (sharedDb ??= createDb(c.env.DATABASE_URL)) : createDb(c.env.DATABASE_URL))
   await next()
 })
 
@@ -29,13 +31,35 @@ async function loadActingUser(c: Context<AppEnv>, by: 'clerkId' | 'id', value: s
   }
 }
 
-// Resolves the acting user. Prefers a verified Clerk session (Bearer token);
-// falls back to the `x-user-id` dev header when Clerk isn't configured.
-// Must run AFTER withDb (uses the request db to map identity -> users row).
+type SupabaseUser = { id: string; email?: string; email_confirmed_at?: string | null; user_metadata?: { name?: string } }
+
+// Supabase Auth identities are stored in users.clerk_id. A confirmed email
+// claims a pre-seeded row with the same email; anyone else lands as PENDING.
+async function loadSupabaseUser(c: Context<AppEnv>, token: string) {
+  const res = await fetch(`${c.env.SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: c.env.SUPABASE_ANON_KEY ?? '', authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) return
+  const u = (await res.json()) as SupabaseUser
+  await loadActingUser(c, 'clerkId', u.id)
+  if (c.get('userId') || !u.email || !u.email_confirmed_at) return
+  const email = u.email.toLowerCase()
+  const db = c.get('db')
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1)
+  if (existing) await db.update(users).set({ clerkId: u.id, updatedAt: new Date() }).where(eq(users.id, existing.id))
+  else await db.insert(users).values({ clerkId: u.id, email, name: u.user_metadata?.name || email })
+  await loadActingUser(c, 'clerkId', u.id)
+}
+
+// Resolves the acting user. Prefers a verified Supabase or Clerk session
+// (Bearer token); falls back to the `x-user-id` dev header when neither is
+// configured. Must run AFTER withDb (uses the request db to map identity -> users row).
 export const withAuth = createMiddleware<AppEnv>(async (c, next) => {
   const secret = c.env.CLERK_SECRET_KEY
   const authz = c.req.header('authorization')
-  if (secret && authz?.startsWith('Bearer ')) {
+  if (c.env.SUPABASE_URL) {
+    if (authz?.startsWith('Bearer ')) await loadSupabaseUser(c, authz.slice('Bearer '.length))
+  } else if (secret && authz?.startsWith('Bearer ')) {
     try {
       const claims = await verifyToken(authz.slice('Bearer '.length), { secretKey: secret })
       await loadActingUser(c, 'clerkId', claims.sub)
@@ -56,6 +80,7 @@ export function actingUserId(c: Context<AppEnv>): string | undefined {
 // Rejects unauthenticated requests. Use for endpoints any signed-in user may hit.
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   if (!c.get('userId')) return c.json({ error: 'authentication required' }, 401)
+  if (c.get('userStatus') !== 'APPROVED') return c.json({ error: 'awaiting approval' }, 403)
   await next()
 })
 
@@ -64,6 +89,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 export function requireRole(...roles: UserRole[]) {
   return createMiddleware<AppEnv>(async (c, next) => {
     if (!c.get('userId')) return c.json({ error: 'authentication required' }, 401)
+    if (c.get('userStatus') !== 'APPROVED') return c.json({ error: 'awaiting approval' }, 403)
     const role = c.get('userRole')
     if (!role || !roles.includes(role)) return c.json({ error: 'forbidden' }, 403)
     await next()

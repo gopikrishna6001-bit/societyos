@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { createDb, billConfig } from '@sabha/db'
+import { eq } from 'drizzle-orm'
+import { createDb, billConfig, users } from '@sabha/db'
+import { withDb, withAuth } from './middleware'
 import { periodMonthOf, dueDateForPeriod } from '@sabha/shared'
 import type { AppEnv, Bindings } from './types'
 import { generateMonthlyBills } from './lib/generate-bills'
@@ -41,6 +43,12 @@ app.use('*', cors({
 // Health checks intentionally avoid the DB so they work without DATABASE_URL.
 app.get('/', (c) => c.json({ name: 'sabha-api', status: 'ok' }))
 app.get('/health', (c) => c.json({ status: 'ok' }))
+
+app.get('/me', withDb, withAuth, async (c) => {
+  if (!c.get('userId')) return c.json({ error: 'authentication required' }, 401)
+  const [me] = await c.get('db').select().from(users).where(eq(users.id, c.get('userId')!)).limit(1)
+  return c.json(me)
+})
 
 app.route('/society', societyRoutes)
 app.route('/apartments', apartmentRoutes)

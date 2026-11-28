@@ -96,3 +96,11 @@ describe('requireRole', () => {
     expect(res.status).toBe(403)
   })
 })
+
+describe('unapproved users', () => {
+  it('are rejected by requireAuth and requireRole', async () => {
+    const app = buildApp({ id: 'p1', role: 'ADMIN', status: 'PENDING' })
+    expect((await app.request('/open', asUser('p1'), env)).status).toBe(403)
+    expect((await app.request('/admin', asUser('p1'), env)).status).toBe(403)
+  })
+})
