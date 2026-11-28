@@ -17,8 +17,8 @@ supabase functions deploy sabha-api --no-verify-jwt   # or the Supabase MCP depl
 ```
 
 The function connects with `SUPABASE_DB_URL` and `search_path=sabha`; the `postgres`
-role is a member of `sabha_app` so it can write those tables. File uploads (R2) are
-not wired on this host.
+role is a member of `sabha_app` so it can write those tables. Uploads go to the
+private Supabase Storage bucket `sabha-uploads`.
 
 ## Alternative: Clerk + Cloudflare Worker
 
