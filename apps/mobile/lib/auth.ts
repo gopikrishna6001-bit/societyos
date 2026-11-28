@@ -16,10 +16,11 @@ export const AUTH_ENABLED = !!supabase
 
 // Same shape as Clerk's useAuth, so screens don't care which provider signs in.
 export function useAuth() {
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
   useEffect(() => {
-    supabase!.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase!.auth.onAuthStateChange((_event, next) => setSession(next))
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
     return () => data.subscription.unsubscribe()
   }, [])
   const getToken = useCallback(async () => (await supabase!.auth.getSession()).data.session?.access_token ?? null, [])

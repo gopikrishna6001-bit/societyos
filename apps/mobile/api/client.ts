@@ -24,6 +24,7 @@ import type {
   VisitorPreApproval,
   VisitorStatus,
   RegisterPushToken,
+  User,
 } from '@sabha/shared'
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8787'
@@ -108,6 +109,8 @@ async function pushTokenRequest(method: 'POST' | 'DELETE', body: object, bearer:
     })
   } finally { clearTimeout(timeout) }
 }
+
+export const getMe = () => api<User>('/me')
 
 export const apiClient = {
   registerPushToken: (body: RegisterPushToken, bearer: string) => pushTokenRequest('POST', body, bearer),

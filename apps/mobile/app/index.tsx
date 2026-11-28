@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { unreadNoticeCount } from '@sabha/shared'
+import { unreadNoticeCount, type User } from '@sabha/shared'
 import { Link } from 'expo-router'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -16,6 +16,8 @@ import { Button } from '../components/ui/button'
 import { DemoEntry } from '../components/demo-entry'
 import { useSession } from '../lib/session'
 import { useApiClient } from '../api/context'
+import { getMe } from '../api/client'
+import { useAuth } from '../lib/auth'
 
 type Destination = { href: string; key: string; detail: string; icon: IconName }
 
@@ -97,9 +99,18 @@ export default function Index() {
   const { t, language, setLanguage } = useT()
   const { mode, demo, openLive } = useSession()
   const [view, setView] = useState<'resident' | 'guard'>('resident')
+  const { isSignedIn } = useAuth()
+  const signedIn = mode === 'live' && isSignedIn
+  const [fetched, setMe] = useState<User | null>(null)
+  useEffect(() => {
+    if (signedIn) getMe().then(setMe, () => setMe(null))
+  }, [signedIn])
+  const me = signedIn ? fetched : null
+  // Residents and guards only see their own side; admins and staff can switch.
+  const fixedView = me?.role === 'GUARD' ? 'guard' : me?.role === 'RESIDENT' ? 'resident' : null
   const { fontScale, width } = useWindowDimensions()
   const singleColumn = fontScale > 1.3 || width < 350
-  const role = demo?.role ?? view
+  const role = demo?.role ?? fixedView ?? view
   const items = role === 'resident' ? EVERYDAY : GATE
 
   return (
@@ -134,7 +145,7 @@ export default function Index() {
             <Text className="text-sm leading-5 text-muted-foreground">{t('demo.roleHint')}</Text>
           </View>
         )}
-        {mode === 'live' && (
+        {mode === 'live' && !fixedView && (
         <View className="flex-row gap-1 rounded-full bg-secondary p-1">
           {(['resident', 'guard'] as const).map((value) => (
             <Pressable
@@ -213,7 +224,7 @@ export default function Index() {
         )}
         </>
         )}
-        {mode === 'live' && <DemoEntry />}
+        {mode === 'live' && !isSignedIn && <DemoEntry />}
         {mode === 'live' && CLERK_ENABLED && <AuthStatus />}
         <View className="items-center gap-4 pt-1">
           <View className="flex-row flex-wrap justify-center gap-2">
