@@ -12,12 +12,16 @@ export const SUPABASE_ENABLED = !!supabase
 
 function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [recovery, setRecovery] = useState(false)
   useEffect(() => {
     supabase!.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase!.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase!.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      setSession(next)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
-  return session
+  return { session, recovery, endRecovery: () => setRecovery(false) }
 }
 
 function Centered({ title, children }: { title: string; children: React.ReactNode }) {
@@ -53,6 +57,12 @@ function SignInForm() {
     else if (register && !data.session) setMessage('Check your email to confirm your account, then sign in.')
   }
 
+  async function forgot() {
+    if (!email) return setMessage('Enter your email first.')
+    const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/admin` })
+    setMessage(error ? error.message : 'Check your email for a link to set a new password.')
+  }
+
   return (
     <Centered title={register ? 'Create your SABHA account' : 'Sign in to SABHA'}>
       <form onSubmit={submit} className="space-y-3">
@@ -85,6 +95,44 @@ function SignInForm() {
       <button type="button" className="text-sm font-medium underline" onClick={() => setRegister(!register)}>
         {register ? 'Already have an account? Sign in' : 'New here? Create an account'}
       </button>
+      {!register && (
+        <button type="button" className="text-muted-foreground block text-sm underline" onClick={forgot}>
+          Forgot password?
+        </button>
+      )}
+    </Centered>
+  )
+}
+
+function NewPasswordForm({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const { error } = await supabase!.auth.updateUser({ password })
+    if (error) setMessage(error.message)
+    else onDone()
+  }
+  return (
+    <Centered title="Set a new password">
+      <form onSubmit={submit} className="space-y-3">
+        <div className="space-y-1">
+          <Label htmlFor="new-password">New password</Label>
+          <Input
+            id="new-password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {message && <p className="text-muted-foreground text-sm">{message}</p>}
+        <Button type="submit" className="w-full">
+          Save password
+        </Button>
+      </form>
     </Centered>
   )
 }
@@ -99,11 +147,12 @@ export function SignOutButton() {
 
 // Only approved admins reach the console; everyone else sees where they stand.
 export function SupabaseGate({ children }: { children: React.ReactNode }) {
-  const session = useSession()
+  const { session, recovery, endRecovery } = useSession()
   const me = useQuery({ queryKey: ['me', session?.user.id], queryFn: getMe, enabled: !!session, retry: false })
 
   if (session === undefined) return null
   if (!session) return <SignInForm />
+  if (recovery) return <NewPasswordForm onDone={endRecovery} />
   if (me.isLoading) return <Centered title="Loading your account…">{null}</Centered>
   const user = me.data
   if (!user || user.status !== 'APPROVED' || user.role !== 'ADMIN') {
