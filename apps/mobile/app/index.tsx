@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { unreadNoticeCount, type User } from '@sabha/shared'
 import { Link, Redirect } from 'expo-router'
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AuthStatus, CLERK_ENABLED } from '../components/auth-status'
@@ -99,14 +99,20 @@ export default function Index() {
   const { t, language, setLanguage } = useT()
   const { mode, demo, openLive } = useSession()
   const [view, setView] = useState<'resident' | 'guard'>('resident')
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, userId } = useAuth()
   const signedIn = mode === 'live' && isSignedIn
-  const [fetched, setMe] = useState<User | null>(null)
+  const [fetched, setMe] = useState<{ uid: string | null; user: User | null } | null>(null)
   useEffect(() => {
-    if (signedIn) getMe().then(setMe, () => setMe(null))
-  }, [signedIn])
-  const me = signedIn ? fetched : null
-  // Residents and guards only see their own side; admins and staff can switch.
+    if (signedIn) getMe().then((user) => setMe({ uid: userId, user }), () => setMe({ uid: userId, user: null }))
+  }, [signedIn, userId])
+  // Only trust the profile fetched for the account that is signed in right now.
+  const loaded = signedIn && fetched?.uid === userId
+  const me = loaded ? fetched!.user : null
+  // Admins run the society from the web dashboard, as in OpenSociety.
+  const toDashboard = me?.status === 'APPROVED' && me.role === 'ADMIN' && Platform.OS === 'web'
+  useEffect(() => {
+    if (toDashboard) window.location.replace('/admin/')
+  }, [toDashboard])
   const fixedView = me?.role === 'GUARD' ? 'guard' : me?.role === 'RESIDENT' ? 'resident' : null
   const { fontScale, width } = useWindowDimensions()
   const singleColumn = fontScale > 1.3 || width < 350
@@ -114,12 +120,19 @@ export default function Index() {
   const items = role === 'resident' ? EVERYDAY : GATE
 
   if (mode === 'live' && AUTH_ENABLED && isLoaded && !isSignedIn) return <Redirect href="/sign-in" />
-  if (me && me.status !== 'APPROVED') {
+  const message = mode === 'live' && AUTH_ENABLED && !isLoaded ? t('common.loading')
+    : !signedIn || toDashboard ? null
+    : !loaded ? t('common.loading')
+    : !me ? 'We could not load your account. Check your connection, then sign in again.'
+    : me.status !== 'APPROVED' ? 'Your account is waiting for the society admin to approve it.'
+    : me.role === 'STAFF' ? 'Staff accounts have no screens in SABHA. The society admin assigns maintenance work to you.'
+    : null
+  if (message || toDashboard) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
         <View className="flex-1 justify-center gap-4 p-5">
-          <Text className="text-center text-base">Your account is waiting for the society admin to approve it.</Text>
-          <AuthStatus />
+          <Text className="text-center text-base">{toDashboard ? t('common.loading') : message}</Text>
+          {loaded && !toDashboard && <AuthStatus />}
         </View>
       </SafeAreaView>
     )
