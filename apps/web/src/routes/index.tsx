@@ -1,13 +1,14 @@
+import { useEffect } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Shield, Receipt, Megaphone, Users, Ticket, Scale } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ThemeToggle } from '@/components/theme-toggle'
-import { LanguageSwitcher } from '@/components/language-switcher'
+import { SettingsMenu } from '@/components/settings-menu'
 import { useT } from '@/lib/i18n'
 import { isLiveApiConfigured } from '@/lib/live-mode'
+import { supabase } from '@/lib/supabase'
 
 export const Route = createFileRoute('/')({ component: App })
 
@@ -23,6 +24,12 @@ const FEATURES: { icon: LucideIcon; titleKey: string; descKey: string }[] = [
 function App() {
   const { t } = useT()
   const live = isLiveApiConfigured()
+  // Returning members skip the introduction; /admin sends each role to its home.
+  useEffect(() => {
+    supabase?.auth.getSession().then(({ data }) => {
+      if (data.session) window.location.replace('/admin')
+    })
+  }, [])
   return (
     <div className="bg-background text-foreground min-h-screen overflow-x-hidden">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -31,8 +38,7 @@ function App() {
           <span className="font-display text-lg font-bold tracking-tight">SABHA</span>
         </a>
         <div className="flex items-center gap-2 sm:gap-3">
-          <LanguageSwitcher />
-          <ThemeToggle />
+          <SettingsMenu />
         </div>
       </header>
 
@@ -45,14 +51,15 @@ function App() {
             {live ? t('landing.ctaHint') : t('landing.ctaHintDemoOnly')}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg">
+            {live && (
+              <Button asChild size="lg">
+                <Link to="/admin">{t('auth.signIn')}</Link>
+              </Button>
+            )}
+            <Button asChild size="lg" variant={live ? 'outline' : 'default'}>
               <a href="/demo">{t('landing.exploreDemo')}</a>
             </Button>
-            {live ? (
-              <Button asChild size="lg" variant="outline">
-                <Link to="/admin">{t('landing.openDashboard')}</Link>
-              </Button>
-            ) : (
+            {!live && (
               <Button asChild size="lg" variant="outline">
                 <a href="/demo/setup">{t('landing.openDemoSetup')}</a>
               </Button>

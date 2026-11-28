@@ -137,33 +137,46 @@ function NewPasswordForm({ onDone }: { onDone: () => void }) {
   )
 }
 
+const signOut = () => supabase!.auth.signOut({ scope: 'local' })
+
 export function SignOutButton() {
   return (
-    <Button variant="outline" size="sm" onClick={() => supabase!.auth.signOut()}>
+    <Button variant="outline" size="sm" onClick={signOut}>
       Sign out
     </Button>
   )
 }
 
-// Only approved admins reach the console; everyone else sees where they stand.
+export function SignOutMenuItem() {
+  return (
+    <button type="button" className="hover:bg-accent w-full rounded-md px-3 py-2 text-left text-sm" onClick={signOut}>
+      Sign out
+    </button>
+  )
+}
+
+// Only approved admins reach the console; other approved roles go to the app.
 export function SupabaseGate({ children }: { children: React.ReactNode }) {
   const { session, recovery, endRecovery } = useSession()
   const me = useQuery({ queryKey: ['me', session?.user.id], queryFn: getMe, enabled: !!session, retry: false })
+  const toApp = me.data?.status === 'APPROVED' && me.data.role !== 'ADMIN'
+  useEffect(() => {
+    if (toApp) window.location.replace('/app/')
+  }, [toApp])
 
   if (session === undefined) return null
   if (!session) return <SignInForm />
   if (recovery) return <NewPasswordForm onDone={endRecovery} />
   if (me.isLoading) return <Centered title="Loading your account…">{null}</Centered>
   const user = me.data
+  if (toApp) return null
   if (!user || user.status !== 'APPROVED' || user.role !== 'ADMIN') {
     return (
       <Centered title={session.user.email ?? 'Signed in'}>
         <p className="text-sm">
           {!user
             ? 'We could not load your account. Confirm your email, then try again.'
-            : user.status !== 'APPROVED'
-              ? 'Your account is waiting for the society admin to approve it.'
-              : `You are signed in as ${user.role.toLowerCase()}. The web console is for society admins; residents, guards and staff use the SABHA app.`}
+            : 'Your account is waiting for the society admin to approve it.'}
         </p>
         <SignOutButton />
       </Centered>

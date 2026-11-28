@@ -23,10 +23,9 @@ import type { LucideIcon } from 'lucide-react'
 
 import { apiClient } from '../lib/api'
 import { AuthControls, CLERK_ENABLED } from '@/components/auth-controls'
-import { SignOutButton, SupabaseGate, SUPABASE_ENABLED } from '@/components/supabase-auth'
+import { SignOutMenuItem, SupabaseGate, SUPABASE_ENABLED } from '@/components/supabase-auth'
+import { SettingsMenu } from '@/components/settings-menu'
 import { Badge } from '@/components/ui/badge'
-import { ThemeToggle } from '@/components/theme-toggle'
-import { LanguageSwitcher } from '@/components/language-switcher'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useDashboardPath } from '@/lib/dashboard-path'
@@ -111,7 +110,7 @@ export function AdminLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
             {!setupOnly && (
-              <nav className="scrollbar-none flex max-w-[55vw] gap-1 overflow-x-auto overscroll-x-contain md:hidden">
+              <nav className="scrollbar-none flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain md:hidden">
                 {NAV.map(({ to, tKey }) => (
                   <Link
                     key={to}
@@ -126,19 +125,9 @@ export function AdminLayout() {
               </nav>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-              {!setupOnly &&
-                (demo ? (
-                  <Badge>{t('demo.badge')}</Badge>
-                ) : (
-                  <Badge variant={health.isSuccess ? 'default' : 'destructive'}>
-                    {t('header.api')}{' '}
-                    {health.isLoading ? '…' : health.isSuccess ? t('header.apiOnline') : t('header.apiOffline')}
-                  </Badge>
-                ))}
-              <LanguageSwitcher />
+              {!setupOnly && demo && <Badge>{t('demo.badge')}</Badge>}
               {CLERK_ENABLED && !demo && <AuthControls />}
-              {SUPABASE_ENABLED && !demo && <SignOutButton />}
-              <ThemeToggle />
+              <SettingsMenu>{SUPABASE_ENABLED && !demo && <SignOutMenuItem />}</SettingsMenu>
             </div>
           </header>
 
