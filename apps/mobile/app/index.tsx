@@ -73,6 +73,26 @@ function DestinationLink({ item, tile, count }: { item: Destination; tile?: bool
   )
 }
 
+function Tiles({ items, resident, singleColumn }: { items: Destination[]; resident: boolean; singleColumn: boolean }) {
+  const apiClient = useApiClient()
+  const notices = useQuery({ queryKey: ['notices'], queryFn: () => apiClient.listNotices() })
+  const visitors = useQuery({ queryKey: ['visitors'], queryFn: () => apiClient.listVisitors() })
+  const bills = useQuery({ queryKey: ['bills'], queryFn: () => apiClient.listBills(), enabled: resident })
+  const counts: Record<string, number> = {
+    '/notices': unreadNoticeCount(notices.data ?? []),
+    '/visitors': (visitors.data ?? []).filter((v) => v.status === 'PENDING').length,
+    '/gate': (visitors.data ?? []).filter((v) => v.status === 'APPROVED').length,
+    '/bills': (bills.data ?? []).filter((b) => b.status !== 'CANCELLED' && b.totalAmount > (b.paidAmount ?? 0)).length,
+  }
+  return [items.slice(0, 2), items.slice(2)].map((row, i) => (
+    <View key={i} className={cn('gap-3', !singleColumn && 'flex-row')}>
+      {row.map((item) => (
+        <DestinationLink key={item.href} item={item} tile count={counts[item.href]} />
+      ))}
+    </View>
+  ))
+}
+
 export default function Index() {
   const { t, language, setLanguage } = useT()
   const { mode, demo, openLive } = useSession()
@@ -81,17 +101,6 @@ export default function Index() {
   const singleColumn = fontScale > 1.3 || width < 350
   const role = demo?.role ?? view
   const items = role === 'resident' ? EVERYDAY : GATE
-  const apiClient = useApiClient()
-  const enabled = mode !== 'welcome'
-  const notices = useQuery({ queryKey: ['notices'], queryFn: () => apiClient.listNotices(), enabled })
-  const visitors = useQuery({ queryKey: ['visitors'], queryFn: () => apiClient.listVisitors(), enabled })
-  const bills = useQuery({ queryKey: ['bills'], queryFn: () => apiClient.listBills(), enabled: enabled && role === 'resident' })
-  const counts: Record<string, number> = {
-    '/notices': unreadNoticeCount(notices.data ?? []),
-    '/visitors': (visitors.data ?? []).filter((v) => v.status === 'PENDING').length,
-    '/gate': (visitors.data ?? []).filter((v) => v.status === 'APPROVED').length,
-    '/bills': (bills.data ?? []).filter((b) => b.status !== 'CANCELLED' && b.totalAmount > (b.paidAmount ?? 0)).length,
-  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
@@ -185,13 +194,7 @@ export default function Index() {
           <Text role="heading" className="text-lg font-semibold">
             {t('design.everyday')}
           </Text>
-          {[items.slice(0, 2), items.slice(2)].map((row, i) => (
-            <View key={i} className={cn('gap-3', !singleColumn && 'flex-row')}>
-              {row.map((item) => (
-                <DestinationLink key={item.href} item={item} tile count={counts[item.href]} />
-              ))}
-            </View>
-          ))}
+          <Tiles items={items} resident={role === 'resident'} singleColumn={singleColumn} />
         </View>
         {role === 'resident' && (
           <View className="gap-3">
