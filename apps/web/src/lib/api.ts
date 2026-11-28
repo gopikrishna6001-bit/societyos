@@ -237,6 +237,9 @@ const json = (body: unknown) => JSON.stringify(body)
 
 export const getMe = () => api<User>('/me')
 
+export type Update = { id: string; title: string; detail: string; at: string | null; screen: string; urgent?: boolean }
+export const getUpdates = () => api<Update[]>('/updates')
+
 const liveApiClient = {
   health: () => api<{ status: string }>('/health'),
 

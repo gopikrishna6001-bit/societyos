@@ -109,6 +109,10 @@ async function pushTokenRequest(method: 'POST' | 'DELETE', body: object, bearer:
   } finally { clearTimeout(timeout) }
 }
 
+export type Update = { id: string; title: string; detail: string; at: string | null; screen: string; urgent?: boolean }
+// Live-only: the demo sandbox has no updates feed, so this stays off apiClient.
+export const getUpdates = () => api<Update[]>('/updates')
+
 export const apiClient = {
   registerPushToken: (body: RegisterPushToken, bearer: string) => pushTokenRequest('POST', body, bearer),
   unregisterPushToken: (token: string, bearer: string) => pushTokenRequest('DELETE', { token }, bearer),

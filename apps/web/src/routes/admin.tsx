@@ -25,6 +25,7 @@ import { apiClient } from '../lib/api'
 import { AuthControls, CLERK_ENABLED } from '@/components/auth-controls'
 import { SignOutMenuItem, SupabaseGate, SUPABASE_ENABLED } from '@/components/supabase-auth'
 import { SettingsMenu } from '@/components/settings-menu'
+import { UpdatesBell } from '@/components/updates-bell'
 import { Badge } from '@/components/ui/badge'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -127,6 +128,7 @@ export function AdminLayout() {
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               {!setupOnly && demo && <Badge>{t('demo.badge')}</Badge>}
               {CLERK_ENABLED && !demo && <AuthControls />}
+              {!demo && <UpdatesBell />}
               <SettingsMenu>{SUPABASE_ENABLED && !demo && <SignOutMenuItem />}</SettingsMenu>
             </div>
           </header>

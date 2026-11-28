@@ -13,6 +13,7 @@ import { Text } from '../components/ui/text'
 import { Button } from '../components/ui/button'
 import { DemoEntry } from '../components/demo-entry'
 import { useSession } from '../lib/session'
+import { UpdatesCard } from '../components/updates-card'
 
 type Destination = { href: string; key: string; detail: string; icon: IconName }
 
@@ -131,6 +132,7 @@ export default function Index() {
           ))}
         </View>
         )}
+        {mode === 'live' && CLERK_ENABLED && <UpdatesCard />}
         {mode !== 'welcome' && (
         <>
         <Link href={role === 'resident' ? '/pre-approve' : '/register'} asChild>
