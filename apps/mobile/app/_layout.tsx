@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar'
 import { palette } from '../lib/theme'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { useAuth, AUTH_ENABLED } from '../lib/auth'
+import { useAuth, AUTH_ENABLED, hasStoredSession } from '../lib/auth'
 import { apiClient, setAuthTokenGetter } from '../api/client'
 import { ApiContext } from '../api/context'
 import { SessionProvider, useSession } from '../lib/session'
@@ -125,7 +125,7 @@ export default function RootLayout() {
   const pathname = usePathname()
   return (
     <I18nProvider>
-      <SessionProvider initialLive={pathname === '/sign-in'}><SessionApp /></SessionProvider>
+      <SessionProvider initialLive={pathname === '/sign-in' || hasStoredSession()}><SessionApp /></SessionProvider>
     </I18nProvider>
   )
 }
