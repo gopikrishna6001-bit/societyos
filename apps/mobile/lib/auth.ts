@@ -26,7 +26,7 @@ export function useAuth() {
   return { isLoaded: session !== undefined, isSignedIn: !!session, userId: session?.user.id ?? null, getToken }
 }
 
-export const signOut = () => supabase!.auth.signOut()
+export const signOut = () => supabase!.auth.signOut({ scope: 'local' })
 
 // Web keeps the Supabase session in localStorage; reloads should resume live mode.
 export function hasStoredSession() {

@@ -19,7 +19,7 @@ export function AuthStatus() {
   const exit = async () => {
     setBusy(true)
     setError(false)
-    try { await push.disconnect(); await signOut() }
+    try { if (push.status !== 'unavailable') await push.disconnect(); await signOut() }
     catch { setError(true) }
     finally { setBusy(false) }
   }
