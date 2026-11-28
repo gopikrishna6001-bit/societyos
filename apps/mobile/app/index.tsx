@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unreadNoticeCount } from '@sabha/shared'
 import { Link } from 'expo-router'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -13,6 +15,7 @@ import { Text } from '../components/ui/text'
 import { Button } from '../components/ui/button'
 import { DemoEntry } from '../components/demo-entry'
 import { useSession } from '../lib/session'
+import { useApiClient } from '../api/context'
 
 type Destination = { href: string; key: string; detail: string; icon: IconName }
 
@@ -40,7 +43,7 @@ const GATE: Destination[] = [
   { href: '/house-help', key: 'nav.houseHelp', detail: 'design.gateHelpHint', icon: 'people' },
 ]
 
-function DestinationLink({ item, tile }: { item: Destination; tile?: boolean }) {
+function DestinationLink({ item, tile, count }: { item: Destination; tile?: boolean; count?: number }) {
   const { t } = useT()
   return (
     <Link href={item.href} asChild>
@@ -54,6 +57,11 @@ function DestinationLink({ item, tile }: { item: Destination; tile?: boolean }) 
       >
         <View className="h-11 w-11 items-center justify-center rounded-full bg-secondary">
           <Icon name={item.icon} />
+          {!!count && (
+            <View className="absolute -right-1 -top-1 min-w-[20px] items-center rounded-full bg-destructive px-1.5">
+              <Text className="text-xs font-semibold text-white">{count}</Text>
+            </View>
+          )}
         </View>
         <View className={cn('gap-1', !tile && 'flex-1')}>
           <Text className="text-base font-semibold">{t(item.key)}</Text>
@@ -73,6 +81,17 @@ export default function Index() {
   const singleColumn = fontScale > 1.3 || width < 350
   const role = demo?.role ?? view
   const items = role === 'resident' ? EVERYDAY : GATE
+  const apiClient = useApiClient()
+  const enabled = mode !== 'welcome'
+  const notices = useQuery({ queryKey: ['notices'], queryFn: () => apiClient.listNotices(), enabled })
+  const visitors = useQuery({ queryKey: ['visitors'], queryFn: () => apiClient.listVisitors(), enabled })
+  const bills = useQuery({ queryKey: ['bills'], queryFn: () => apiClient.listBills(), enabled: enabled && role === 'resident' })
+  const counts: Record<string, number> = {
+    '/notices': unreadNoticeCount(notices.data ?? []),
+    '/visitors': (visitors.data ?? []).filter((v) => v.status === 'PENDING').length,
+    '/gate': (visitors.data ?? []).filter((v) => v.status === 'APPROVED').length,
+    '/bills': (bills.data ?? []).filter((b) => b.status !== 'CANCELLED' && b.totalAmount > (b.paidAmount ?? 0)).length,
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
@@ -169,7 +188,7 @@ export default function Index() {
           {[items.slice(0, 2), items.slice(2)].map((row, i) => (
             <View key={i} className={cn('gap-3', !singleColumn && 'flex-row')}>
               {row.map((item) => (
-                <DestinationLink key={item.href} item={item} tile />
+                <DestinationLink key={item.href} item={item} tile count={counts[item.href]} />
               ))}
             </View>
           ))}
