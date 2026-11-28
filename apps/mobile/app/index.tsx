@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { unreadNoticeCount, type User } from '@sabha/shared'
-import { Link } from 'expo-router'
+import { Link, Redirect } from 'expo-router'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -17,7 +17,7 @@ import { DemoEntry } from '../components/demo-entry'
 import { useSession } from '../lib/session'
 import { useApiClient } from '../api/context'
 import { getMe } from '../api/client'
-import { useAuth } from '../lib/auth'
+import { AUTH_ENABLED, useAuth } from '../lib/auth'
 
 type Destination = { href: string; key: string; detail: string; icon: IconName }
 
@@ -99,7 +99,7 @@ export default function Index() {
   const { t, language, setLanguage } = useT()
   const { mode, demo, openLive } = useSession()
   const [view, setView] = useState<'resident' | 'guard'>('resident')
-  const { isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn } = useAuth()
   const signedIn = mode === 'live' && isSignedIn
   const [fetched, setMe] = useState<User | null>(null)
   useEffect(() => {
@@ -113,6 +113,17 @@ export default function Index() {
   const role = demo?.role ?? fixedView ?? view
   const items = role === 'resident' ? EVERYDAY : GATE
 
+  if (mode === 'live' && AUTH_ENABLED && isLoaded && !isSignedIn) return <Redirect href="/sign-in" />
+  if (me && me.status !== 'APPROVED') {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
+        <View className="flex-1 justify-center gap-4 p-5">
+          <Text className="text-center text-base">Your account is waiting for the society admin to approve it.</Text>
+          <AuthStatus />
+        </View>
+      </SafeAreaView>
+    )
+  }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
       <ScrollView contentContainerClassName="gap-7 p-5 pb-8" showsVerticalScrollIndicator={false}>

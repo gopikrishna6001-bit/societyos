@@ -56,13 +56,15 @@ function App() {
                 <Link to="/admin">{t('auth.signIn')}</Link>
               </Button>
             )}
-            <Button asChild size="lg" variant={live ? 'outline' : 'default'}>
-              <a href="/demo">{t('landing.exploreDemo')}</a>
-            </Button>
             {!live && (
-              <Button asChild size="lg" variant="outline">
-                <a href="/demo/setup">{t('landing.openDemoSetup')}</a>
-              </Button>
+              <>
+                <Button asChild size="lg">
+                  <a href="/demo">{t('landing.exploreDemo')}</a>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <a href="/demo/setup">{t('landing.openDemoSetup')}</a>
+                </Button>
+              </>
             )}
           </div>
         </div>

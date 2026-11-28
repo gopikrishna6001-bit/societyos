@@ -125,7 +125,7 @@ export default function RootLayout() {
   const pathname = usePathname()
   return (
     <I18nProvider>
-      <SessionProvider initialLive={pathname === '/sign-in' || hasStoredSession()}><SessionApp /></SessionProvider>
+      <SessionProvider initialLive={AUTH_ENABLED || pathname === '/sign-in' || hasStoredSession()}><SessionApp /></SessionProvider>
     </I18nProvider>
   )
 }
