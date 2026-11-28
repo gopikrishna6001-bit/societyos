@@ -23,6 +23,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import { apiClient } from '../lib/api'
 import { AuthControls, CLERK_ENABLED } from '@/components/auth-controls'
+import { SignOutButton, SupabaseGate, SUPABASE_ENABLED } from '@/components/supabase-auth'
 import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { LanguageSwitcher } from '@/components/language-switcher'
@@ -79,7 +80,7 @@ export function AdminLayout() {
   const { t } = useT()
   const apiOffline = !demo && !health.isLoading && !health.isSuccess
 
-  return (
+  const layout = (
     <div className="bg-background text-foreground min-h-screen overflow-x-hidden overscroll-none touch-pan-y">
       <div className="mx-auto flex min-h-screen max-w-7xl">
         {!setupOnly && (
@@ -136,6 +137,7 @@ export function AdminLayout() {
                 ))}
               <LanguageSwitcher />
               {CLERK_ENABLED && !demo && <AuthControls />}
+              {SUPABASE_ENABLED && !demo && <SignOutButton />}
               <ThemeToggle />
             </div>
           </header>
@@ -160,4 +162,5 @@ export function AdminLayout() {
       </div>
     </div>
   )
+  return SUPABASE_ENABLED && !demo ? <SupabaseGate>{layout}</SupabaseGate> : layout
 }

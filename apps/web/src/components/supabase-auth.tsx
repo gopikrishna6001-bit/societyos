@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { useQuery } from '@tanstack/react-query'
+import { getMe } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+export const SUPABASE_ENABLED = !!supabase
+
+function useSession() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  useEffect(() => {
+    supabase!.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase!.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  return session
+}
+
+function Centered({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <img src="/brand/sabha-mark-navy.png" alt="" width={36} height={36} className="mb-2 size-9 rounded-md" />
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">{children}</CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function SignInForm() {
+  const [register, setRegister] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setMessage('')
+    const { data, error } = register
+      ? await supabase!.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/admin` } })
+      : await supabase!.auth.signInWithPassword({ email, password })
+    setBusy(false)
+    if (error) setMessage(error.message)
+    else if (register && !data.session) setMessage('Check your email to confirm your account, then sign in.')
+  }
+
+  return (
+    <Centered title={register ? 'Create your SABHA account' : 'Sign in to SABHA'}>
+      <form onSubmit={submit} className="space-y-3">
+        <div className="space-y-1">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete={register ? 'new-password' : 'current-password'}
+            minLength={8}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {message && <p className="text-muted-foreground text-sm">{message}</p>}
+        <Button type="submit" className="w-full" disabled={busy}>
+          {register ? 'Create account' : 'Sign in'}
+        </Button>
+      </form>
+      <CardDescription>
+        {register
+          ? 'New accounts wait for the society admin to approve them and assign a flat and role.'
+          : 'Use the email your society admin knows you by.'}
+      </CardDescription>
+      <button type="button" className="text-sm font-medium underline" onClick={() => setRegister(!register)}>
+        {register ? 'Already have an account? Sign in' : 'New here? Create an account'}
+      </button>
+    </Centered>
+  )
+}
+
+export function SignOutButton() {
+  return (
+    <Button variant="outline" size="sm" onClick={() => supabase!.auth.signOut()}>
+      Sign out
+    </Button>
+  )
+}
+
+// Only approved admins reach the console; everyone else sees where they stand.
+export function SupabaseGate({ children }: { children: React.ReactNode }) {
+  const session = useSession()
+  const me = useQuery({ queryKey: ['me', session?.user.id], queryFn: getMe, enabled: !!session, retry: false })
+
+  if (session === undefined) return null
+  if (!session) return <SignInForm />
+  if (me.isLoading) return <Centered title="Loading your account…">{null}</Centered>
+  const user = me.data
+  if (!user || user.status !== 'APPROVED' || user.role !== 'ADMIN') {
+    return (
+      <Centered title={session.user.email ?? 'Signed in'}>
+        <p className="text-sm">
+          {!user
+            ? 'We could not load your account. Confirm your email, then try again.'
+            : user.status !== 'APPROVED'
+              ? 'Your account is waiting for the society admin to approve it.'
+              : `You are signed in as ${user.role.toLowerCase()}. The web console is for society admins; residents, guards and staff use the SABHA app.`}
+        </p>
+        <SignOutButton />
+      </Centered>
+    )
+  }
+  return children
+}

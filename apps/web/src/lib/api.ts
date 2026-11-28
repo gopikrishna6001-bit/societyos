@@ -235,6 +235,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 const json = (body: unknown) => JSON.stringify(body)
 
+export const getMe = () => api<User>('/me')
+
 const liveApiClient = {
   health: () => api<{ status: string }>('/health'),
 
