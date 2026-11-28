@@ -4,6 +4,7 @@
  * Prefer prerendered TanStack HTML from the web client build; only fall back to
  * a static SABHA shell when prerender did not run.
  */
+import { execSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -20,8 +21,22 @@ rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir, { recursive: true })
 cpSync(clientDir, outDir, { recursive: true })
 
+// The resident/guard app (Expo web export) is served under /app. A failed export
+// must not block the admin console deploy.
+let redirects = '/*    /index.html   200\n'
+try {
+  execSync('pnpm --filter @sabha/mobile exec expo export --platform web --output-dir dist-web', {
+    stdio: 'inherit',
+    env: { ...process.env, EXPO_BASE_URL: '/app' },
+  })
+  cpSync(join(root, 'apps/mobile/dist-web'), join(outDir, 'app'), { recursive: true })
+  redirects = '/app/*    /app/index.html   200\n' + redirects
+} catch {
+  console.warn('Mobile web export failed; deploying without /app')
+}
+
 if (existsSync(join(outDir, 'index.html'))) {
-  writeFileSync(join(outDir, '_redirects'), '/*    /index.html   200\n')
+  writeFileSync(join(outDir, '_redirects'), redirects)
   console.log('Cloudflare Pages dist ready (prerendered SABHA/SABHA app)')
   process.exit(0)
 }
@@ -50,5 +65,5 @@ writeFileSync(
 </html>
 `,
 )
-writeFileSync(join(outDir, '_redirects'), '/*    /index.html   200\n')
+writeFileSync(join(outDir, '_redirects'), redirects)
 console.log('Cloudflare Pages dist ready (static shell fallback — no prerendered index.html)')

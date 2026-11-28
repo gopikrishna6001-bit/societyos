@@ -48,3 +48,4 @@ google-services.json
 *.ipa
 *.aab
 *.apk
+dist-web/

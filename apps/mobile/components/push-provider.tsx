@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Platform } from 'react-native'
-import { useAuth } from '@clerk/clerk-expo'
+import { useAuth } from '../lib/auth'
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'

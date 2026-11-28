@@ -5,6 +5,7 @@ module.exports = ({ config }) => {
   const development = !['preview', 'production'].includes(process.env.APP_ENV)
   return {
     ...config,
+    experiments: { ...config.experiments, baseUrl: process.env.EXPO_BASE_URL },
     name: development ? 'SABHA Dev' : 'SABHA',
     scheme: development ? 'sabha-dev' : 'sabha',
     ios: {

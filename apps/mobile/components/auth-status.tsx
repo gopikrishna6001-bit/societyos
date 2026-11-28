@@ -2,19 +2,16 @@ import { Link } from 'expo-router'
 import { View } from 'react-native'
 import { Button } from './ui/button'
 import { useState } from 'react'
-import { useAuth, useClerk } from '@clerk/clerk-expo'
+import { useAuth, signOut, AUTH_ENABLED } from '../lib/auth'
 
 import { Text } from './ui/text'
 import { usePushNotifications } from './push-provider'
 import { useT } from '../lib/i18n'
 
-// True when a Clerk publishable key is configured. Callers gate mounting
-// <AuthStatus /> on this so Clerk hooks only run inside <ClerkProvider>.
-export const CLERK_ENABLED = !!process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY
+export const CLERK_ENABLED = AUTH_ENABLED
 
 export function AuthStatus() {
   const { isLoaded, isSignedIn } = useAuth()
-  const { signOut } = useClerk()
   const push = usePushNotifications()
   const { t } = useT()
   const [error, setError] = useState(false)

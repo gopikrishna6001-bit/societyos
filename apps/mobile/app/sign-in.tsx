@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
-import { useSignIn } from '@clerk/clerk-expo'
+import { supabase } from '../lib/auth'
 
 import { useT } from '../lib/i18n'
 import { SignInForm } from '../components/sign-in-form'
 import { DemoEntry } from '../components/demo-entry'
 
 export default function SignInScreen() {
-  const { signIn, setActive, isLoaded } = useSignIn()
+  const isLoaded = !!supabase
   const router = useRouter()
   const { t } = useT()
   const [email, setEmail] = useState('')
@@ -19,21 +19,10 @@ export default function SignInScreen() {
     if (!isLoaded || pending) return
     setPending(true)
     setError(null)
-    try {
-      const attempt = await signIn.create({ identifier: email.trim(), password })
-      if (attempt.status === 'complete') {
-        await setActive({ session: attempt.createdSessionId })
-        router.replace('/')
-      } else {
-        // e.g. needs_second_factor — MFA code entry is a follow-up.
-        setError(t('signIn.mfaRequired'))
-      }
-    } catch (e) {
-      const msg = (e as { errors?: { message?: string }[] })?.errors?.[0]?.message
-      setError(msg ?? t('signIn.failed'))
-    } finally {
-      setPending(false)
-    }
+    const { error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password })
+    setPending(false)
+    if (error) setError(error.message || t('signIn.failed'))
+    else router.replace('/')
   }
 
   return (

@@ -7,9 +7,7 @@ import { StatusBar } from 'expo-status-bar'
 import { palette } from '../lib/theme'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { ClerkProvider, useAuth } from '@clerk/clerk-expo'
-
-import { tokenCache } from '../lib/token-cache'
+import { useAuth, AUTH_ENABLED } from '../lib/auth'
 import { apiClient, setAuthTokenGetter } from '../api/client'
 import { ApiContext } from '../api/context'
 import { SessionProvider, useSession } from '../lib/session'
@@ -26,9 +24,7 @@ import { PushProvider } from '../components/push-provider'
 setupOnlineManager()
 registerOfflineMutationDefaults(queryClient)
 
-const CLERK_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY
-
-// Feeds the Clerk session token to the API client so requests carry a Bearer
+// Feeds the Supabase session token to the API client so requests carry a Bearer
 // JWT once the user signs in (see api/client.ts).
 function AuthBridge() {
   const { getToken } = useAuth()
@@ -58,7 +54,7 @@ function Nav() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Protected guard={mode === 'live' && !!CLERK_PUBLISHABLE_KEY}>
+        <Stack.Protected guard={mode === 'live' && AUTH_ENABLED}>
           <Stack.Screen name="sign-in" options={{ title: t('nav.signIn') }} />
         </Stack.Protected>
         <Stack.Protected guard={mode === 'live' || demo?.role === 'resident'}>
@@ -101,14 +97,14 @@ function LiveApp() {
       </PersistQueryClientProvider>
     </ApiContext.Provider>
   )
-  // Clerk is optional: without a publishable key the app runs on the dev
+  // Auth is optional: without Supabase config the app runs on the dev
   // x-user-id fallback, mirroring the API's own conditional auth.
-  if (!CLERK_PUBLISHABLE_KEY) return content
+  if (!AUTH_ENABLED) return content
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+    <>
       <AuthBridge />
       <PushProvider>{content}</PushProvider>
-    </ClerkProvider>
+    </>
   )
 }
 
