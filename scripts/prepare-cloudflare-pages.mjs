@@ -36,7 +36,7 @@ try {
     env: { ...webEnv, ...process.env, EXPO_BASE_URL: '/app' },
   })
   cpSync(join(root, 'apps/mobile/dist-web'), join(outDir, 'app'), { recursive: true })
-  redirects = '/app/*    /app/index.html   200\n' + redirects
+  redirects = '/app/*    /app/   200\n' + redirects
 } catch {
   console.warn('Mobile web export failed; deploying without /app')
 }
