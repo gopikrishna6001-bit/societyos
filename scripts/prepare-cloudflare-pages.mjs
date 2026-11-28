@@ -5,7 +5,7 @@
  * a static SABHA shell when prerender did not run.
  */
 import { execSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
@@ -25,9 +25,15 @@ cpSync(clientDir, outDir, { recursive: true })
 // must not block the admin console deploy.
 let redirects = '/*    /index.html   200\n'
 try {
+  const webEnv = Object.fromEntries(
+    readFileSync(join(root, 'apps/web/.env.production'), 'utf8')
+      .split('\n')
+      .filter((line) => line.startsWith('VITE_'))
+      .map((line) => [line.slice(0, line.indexOf('=')).replace('VITE_', 'EXPO_PUBLIC_'), line.slice(line.indexOf('=') + 1)]),
+  )
   execSync('pnpm --filter @sabha/mobile exec expo export --platform web --output-dir dist-web', {
     stdio: 'inherit',
-    env: { ...process.env, EXPO_BASE_URL: '/app' },
+    env: { ...webEnv, ...process.env, EXPO_BASE_URL: '/app' },
   })
   cpSync(join(root, 'apps/mobile/dist-web'), join(outDir, 'app'), { recursive: true })
   redirects = '/app/*    /app/index.html   200\n' + redirects
