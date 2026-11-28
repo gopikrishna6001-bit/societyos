@@ -1,6 +1,8 @@
 // Supabase Edge Function entry (Deno). Supabase routes /functions/v1/sabha-api/*
 // here with the function name as the first path segment.
-import { app } from './index'
+import { sql } from 'drizzle-orm'
+import { createDb } from '@sabha/db'
+import { app, runMonthlyBilling } from './index'
 import type { Bindings } from './types'
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Response | Promise<Response>): void }
@@ -47,8 +49,20 @@ function storageBucket(bucket: string): Bindings['UPLOADS'] {
   }
 }
 
+// Stands in for the Workers monthly cron: Supabase pg_cron posts here on the 1st
+// with the token it reads from Vault (see docs/HOSTED-LIVE.md).
+async function monthlyBilling(req: Request) {
+  const { rows } = await createDb(env.DATABASE_URL)
+    .execute(sql`select decrypted_secret as token from vault.decrypted_secrets where name = 'sabha_cron_token'`)
+  const token = (rows[0] as { token?: string } | undefined)?.token
+  if (!token || req.headers.get('x-cron-token') !== token) return new Response('forbidden', { status: 403 })
+  await runMonthlyBilling(env, Date.now())
+  return new Response('ok')
+}
+
 Deno.serve((req) => {
   const url = new URL(req.url)
   url.pathname = url.pathname.replace(/^\/sabha-api/, '') || '/'
+  if (url.pathname === '/cron/monthly-billing' && req.method === 'POST') return monthlyBilling(req)
   return app.fetch(new Request(url, req), env)
 })

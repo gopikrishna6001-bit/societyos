@@ -20,6 +20,19 @@ The function connects with `SUPABASE_DB_URL` and `search_path=sabha`; the `postg
 role is a member of `sabha_app` so it can write those tables. Uploads go to the
 private Supabase Storage bucket `sabha-uploads`.
 
+Monthly billing (the Workers `0 0 1 * *` cron) runs from Supabase `pg_cron`, which
+posts to `/cron/monthly-billing` with a token kept in Vault. It generates bills only
+once bill settings are saved under Billing. Set up once with:
+
+```sql
+create extension if not exists pg_cron;
+select vault.create_secret(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'sabha_cron_token');
+select cron.schedule('sabha-monthly-billing', '0 0 1 * *', $$select net.http_post(
+  url := 'https://<project-ref>.supabase.co/functions/v1/sabha-api/cron/monthly-billing',
+  headers := jsonb_build_object('x-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'sabha_cron_token')),
+  timeout_milliseconds := 60000)$$);
+```
+
 ## Alternative: Clerk + Cloudflare Worker
 
 Goal: `https://cursor-sabha-product-deliver.societyos.pages.dev` signs in with Clerk and talks to a live `sabha-api` Worker backed by Postgres.
