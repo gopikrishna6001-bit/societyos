@@ -23,7 +23,7 @@ cpSync(clientDir, outDir, { recursive: true })
 
 // The resident/guard app (Expo web export) is served under /app. A failed export
 // must not block the admin console deploy.
-let redirects = '/*    /index.html   200\n'
+const redirects = '/*    /index.html   200\n'
 try {
   const webEnv = Object.fromEntries(
     readFileSync(join(root, 'apps/web/.env.production'), 'utf8')
@@ -36,7 +36,14 @@ try {
     env: { ...webEnv, ...process.env, EXPO_BASE_URL: '/app' },
   })
   cpSync(join(root, 'apps/mobile/dist-web'), join(outDir, 'app'), { recursive: true })
-  redirects = '/app/*    /app/   200\n' + redirects
+  // On Pages a /app/* rewrite also catches the bundle files, so each top-level
+  // route gets its own copy of the shell instead.
+  for (const file of readdirSync(join(root, 'apps/mobile/app'))) {
+    const route = file.match(/^([a-z-]+)\.tsx$/)?.[1]
+    if (!route || route === 'index') continue
+    mkdirSync(join(outDir, 'app', route), { recursive: true })
+    cpSync(join(outDir, 'app/index.html'), join(outDir, 'app', route, 'index.html'))
+  }
 } catch {
   console.warn('Mobile web export failed; deploying without /app')
 }
