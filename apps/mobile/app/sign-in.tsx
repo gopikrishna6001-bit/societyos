@@ -4,7 +4,6 @@ import { supabase } from '../lib/auth'
 
 import { useT } from '../lib/i18n'
 import { SignInForm } from '../components/sign-in-form'
-import { DemoEntry } from '../components/demo-entry'
 import { Button } from '../components/ui/button'
 import { Text } from '../components/ui/text'
 
@@ -60,7 +59,6 @@ export default function SignInScreen() {
         <Text>Create a new account with this email</Text>
       </Button>
       {notice && <Text className="text-sm leading-6 text-muted-foreground">{notice}</Text>}
-      <DemoEntry />
     </SignInForm>
   )
 }
