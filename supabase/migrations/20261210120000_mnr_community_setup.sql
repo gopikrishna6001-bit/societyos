@@ -93,9 +93,10 @@ BEGIN
     FOR v_floor IN 1..5 LOOP
       FOR v_flat IN 1..4 LOOP
         -- Floor 1 flat 1 → A-101; floor 5 flat 4 → A-504.
+        -- Number already carries the block letter so the UI does not show A-A-101.
         v_number := v_block || '-' || (v_floor * 100 + v_flat)::text;
         INSERT INTO public.units (community_id, block, number)
-        SELECT v_community, v_block, v_number
+        SELECT v_community, NULL, v_number
         WHERE NOT EXISTS (
           SELECT 1 FROM public.units u
           WHERE u.community_id = v_community AND u.number = v_number
