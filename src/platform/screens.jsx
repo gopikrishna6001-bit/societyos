@@ -733,7 +733,7 @@ export function UnitsScreen({ communityId }) {
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">Residents and units</h2>
       <PageStatus loading={units.loading} error={units.error} onRetry={units.reload} empty={!units.loading && !units.error && !(units.data || []).length} title="No units yet" body="Add units before opening a collection period. Occupancy links a registered resident to a unit." />
-      <ul className="text-sm">{(units.data || []).map((unit) => <li key={unit.id}>{unit.block ? `${unit.block}-` : ""}{unit.number}</li>)}</ul>
+      <ul className="text-sm">{(units.data || []).map((unit) => <li key={unit.id}>{unitLabel(unit)}</li>)}</ul>
       <SaveForm submitLabel="Add unit" onSubmit={(data) => rpc("add_unit", { p_community: communityId, p_block: data.block, p_number: data.number }).then(units.reload)}>
         <Field label="Block"><input className={control} name="block" /></Field>
         <Field label="Number"><input className={control} name="number" required /></Field>
@@ -764,18 +764,28 @@ export function UnitsScreen({ communityId }) {
   );
 }
 
+function unitLabel(unit) {
+  if (!unit?.number) return "";
+  if (!unit.block) return unit.number;
+  const prefix = `${unit.block}-`;
+  return unit.number === unit.block || unit.number.startsWith(prefix) || unit.number.startsWith(unit.block)
+    ? unit.number
+    : `${prefix}${unit.number}`;
+}
+
 function parseUnits(text, existing) {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return { rows: [], errors: [] };
   const rows = [];
   const errors = [];
-  const seen = new Set(existing.map((unit) => unit.number));
+  const seen = new Set(existing.map((unit) => `${unit.block || ""}:${unit.number}`));
   lines.forEach((line, index) => {
     if (index === 0 && line.toLowerCase().startsWith("block")) return;
     const [block, number] = line.split(",").map((part) => part?.trim() || "");
+    const key = `${block}:${number}`;
     if (!number) errors.push(`Line ${index + 1} needs a unit number.`);
-    else if (seen.has(number)) errors.push(`Unit ${number} is duplicated.`);
-    else { seen.add(number); rows.push({ block, number }); }
+    else if (seen.has(key) || seen.has(`:${number}`)) errors.push(`Unit ${unitLabel({ block, number })} is duplicated.`);
+    else { seen.add(key); rows.push({ block, number }); }
   });
   return { rows, errors };
 }
