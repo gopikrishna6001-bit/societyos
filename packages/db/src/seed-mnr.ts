@@ -11,12 +11,24 @@ import {
 } from './schema'
 import { DEV_ADMIN_ID, DEV_RESIDENT_ID, DEV_RESIDENT2_ID, seed } from './seed'
 
-/** Stable personas for MNR Apartment local/live testing (x-user-id, no Clerk). */
+/** Stable personas for MNR Community local/live testing (x-user-id, no Clerk). */
 export const MNR_GUARD_USER_ID = '00000000-0000-0000-0000-000000000004'
 export const MNR_STAFF_USER_ID = '00000000-0000-0000-0000-000000000005'
 
+/** Block A = MNR The Heights, Block B = MNR The Majesty — 5 floors × 4 flats. */
+const MNR_APARTMENTS = (['A', 'B'] as const).flatMap((tower) =>
+  [1, 2, 3, 4, 5].flatMap((floor) =>
+    [1, 2, 3, 4].map((unit) => ({
+      tower,
+      apartmentNo: String(floor * 100 + unit),
+      floor,
+      bhkType: '2BHK' as const,
+    })),
+  ),
+)
+
 /**
- * Registers MNR Apartment as the real local society for Gopikrishna Bhuvanam.
+ * Registers MNR Community (Heights + Majesty, 40 flats) for live testing.
  * Idempotent: safe to re-run. Ensures base seed rows exist first.
  */
 export async function seedMnr(db = getDb()) {
@@ -86,8 +98,8 @@ export async function seedMnr(db = getDb()) {
     await db
       .update(societyConfig)
       .set({
-        name: 'MNR Apartment',
-        address: 'MNR Apartment, Main Road',
+        name: 'MNR Community',
+        address: 'Block A — MNR The Heights; Block B — MNR The Majesty',
         city: 'Hyderabad',
         state: 'Telangana',
         pincode: '500001',
@@ -96,34 +108,26 @@ export async function seedMnr(db = getDb()) {
       .where(eq(societyConfig.id, society.id))
   } else {
     await db.insert(societyConfig).values({
-      name: 'MNR Apartment',
-      address: 'MNR Apartment, Main Road',
+      name: 'MNR Community',
+      address: 'Block A — MNR The Heights; Block B — MNR The Majesty',
       city: 'Hyderabad',
       state: 'Telangana',
       pincode: '500001',
     })
   }
 
-  await db
-    .insert(apartments)
-    .values([
-      { tower: 'MNR', apartmentNo: '101', floor: 1, bhkType: '2BHK' },
-      { tower: 'MNR', apartmentNo: '102', floor: 1, bhkType: '2BHK' },
-      { tower: 'MNR', apartmentNo: '201', floor: 2, bhkType: '3BHK' },
-      { tower: 'MNR', apartmentNo: '202', floor: 2, bhkType: '3BHK' },
-    ])
-    .onConflictDoNothing()
+  await db.insert(apartments).values(MNR_APARTMENTS).onConflictDoNothing()
 
   const [home] = await db
     .select({ id: apartments.id })
     .from(apartments)
-    .where(and(eq(apartments.tower, 'MNR'), eq(apartments.apartmentNo, '101')))
+    .where(and(eq(apartments.tower, 'A'), eq(apartments.apartmentNo, '101')))
     .limit(1)
 
   const [mnr102] = await db
     .select({ id: apartments.id })
     .from(apartments)
-    .where(and(eq(apartments.tower, 'MNR'), eq(apartments.apartmentNo, '102')))
+    .where(and(eq(apartments.tower, 'A'), eq(apartments.apartmentNo, '102')))
     .limit(1)
 
   if (home) {
@@ -154,7 +158,7 @@ export async function seedMnr(db = getDb()) {
       .onConflictDoNothing()
   }
 
-  // Co-resident lives in MNR-102 so resident-scoped API flows use the MNR society.
+  // Co-resident lives in A-102 so resident-scoped API flows use MNR Community.
   if (mnr102) {
     const [coRes] = await db
       .select({ id: residencies.id })
@@ -175,10 +179,21 @@ export async function seedMnr(db = getDb()) {
   if (gate) {
     await db
       .update(guards)
-      .set({ name: 'MNR Gate Guard', phone: '9000000004', employeeCode: 'MNR-G-001', isActive: true })
+      .set({
+        name: 'MNR Gate Guard',
+        phone: '9000000004',
+        employeeCode: 'MNR-G-001',
+        isActive: true,
+        userId: MNR_GUARD_USER_ID,
+      })
       .where(eq(guards.id, gate.id))
   } else {
-    await db.insert(guards).values({ name: 'MNR Gate Guard', phone: '9000000004', employeeCode: 'MNR-G-001' })
+    await db.insert(guards).values({
+      name: 'MNR Gate Guard',
+      phone: '9000000004',
+      employeeCode: 'MNR-G-001',
+      userId: MNR_GUARD_USER_ID,
+    })
   }
 
   const [help] = await db.select({ id: houseHelp.id }).from(houseHelp).limit(1)
@@ -189,7 +204,9 @@ export async function seedMnr(db = getDb()) {
   }
 
   return {
-    society: 'MNR Apartment',
+    society: 'MNR Community',
+    blocks: { A: 'MNR The Heights', B: 'MNR The Majesty' },
+    apartmentCount: MNR_APARTMENTS.length,
     adminId: DEV_ADMIN_ID,
     pendingResidentId: DEV_RESIDENT_ID,
     approvedResidentId: DEV_RESIDENT2_ID,
