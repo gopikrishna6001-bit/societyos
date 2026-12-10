@@ -41,9 +41,9 @@ pnpm dev
 Open the **Vite dev** app (usually **http://127.0.0.1:3001** when 3000 is taken) → **/admin** for Live MNR. API on **http://127.0.0.1:8787**.  
 Hosted Pages without Live secrets uses **/demo**. To enable **Clerk + live API** on Pages, follow [docs/HOSTED-LIVE.md](docs/HOSTED-LIVE.md).
 
-### MNR Apartment (local real-society seed)
+### MNR Community (local real-society seed)
 
-To register **MNR Apartment** with role personas (no Clerk):
+To register **MNR Community** (Block A — MNR The Heights, Block B — MNR The Majesty, 40 flats) with role personas (no Clerk):
 
 ```sh
 pnpm --filter @sabha/db db:seed:mnr
@@ -52,7 +52,7 @@ node scripts/mnr-role-e2e.mjs
 
 | Persona | `x-user-id` / `VITE_DEV_USER_ID` | Role |
 | --- | --- | --- |
-| Gopikrishna Bhuvanam | `00000000-0000-0000-0000-000000000001` | ADMIN (owner of MNR-101) |
+| Gopikrishna Bhuvanam | `00000000-0000-0000-0000-000000000001` | ADMIN (owner of A-101 / Heights) |
 | Pending → approved resident | `…0002` | RESIDENT |
 | Household co-resident | `…0003` | RESIDENT (MNR-102) |
 | MNR Gate Guard | `…0004` | GUARD |

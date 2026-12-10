@@ -39,7 +39,7 @@ Goal: `https://cursor-sabha-product-deliver.societyos.pages.dev` signs in with C
 
 ## Already done in this repo / account
 
-- Supabase schema **`sabha`** on the existing project (MNR Apartment seeded)
+- Supabase schema **`sabha`** on the existing project (MNR Community: Heights + Majesty, 40 flats)
 - R2 bucket **`sabha-uploads`**
 - Worker config `apps/api/wrangler.jsonc` (R2 + CORS origins for the Pages host)
 - GitHub workflow **Deploy sabha-api** (`.github/workflows/deploy-api.yml`)
