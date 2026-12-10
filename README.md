@@ -2,10 +2,9 @@
 
 Clarity in Community.
 
-SABHA is a Community Governance & Transparency Platform. Every rupee. Every decision. Accounted for.
+**Canonical hosted app (use this only):**  
+https://cursor-sabha-product-deliver.societyos.pages.dev/
 
-The application is a responsive web app and an installable PWA. It is not a native Android or iOS app.
+This repository’s older transparency SPA preview is retired. Visiting that preview redirects to the canonical product-deliver URL above.
 
-Brand rules, the wordmark, and icon files are in [docs/BRAND.md](docs/BRAND.md). Product behaviour is in [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md). Setup is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-The repository and several internal names still say SocietyOS. Those names are kept so existing databases, environment variables, and saved sessions continue to work. They are listed in the brand document.
+Brand rules remain in [docs/BRAND.md](docs/BRAND.md). Product behaviour for the live OpenSociety-based app lives on the product-delivery branch / PR.
